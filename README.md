@@ -1,51 +1,49 @@
-# Turtlebot3_4Way_Firemware
-# 개요
+# TurtleBot3 4WD Firmware
 
-이 저장소는 **TurtleBot3 Burger 기반 4륜 구동 모바일 매니퓰레이터**를 만들기 위해 수정한 ROS 2 펌웨어를 관리한다.
+TurtleBot3 Burger 기반 모바일 매니퓰레이터의 구동력과 주행 안정성 확보를 목표로, 기존 2륜 차동 구동 펌웨어를 4륜 차동 구동 구조로 확장한 OpenCR 기반 펌웨어 개발 프로젝트입니다.
 
-기존 TurtleBot3 Burger는 2륜 차동 구동 구조라서 매니퓰레이터를 올리면 무게 중심, 구동 안정성, 적재 능력에서 한계가 생긴다.  
-Waffle을 사용할 수 없는 환경에서도 Burger 기반 하드웨어를 확장해 **4륜 구동 베이스 + 매니퓰레이터** 구조로 운용하는 것이 이 프로젝트의 목적이다.
+## 1. Project Overview
 
----
-# 기존 플랫폼의 한계
+- **목적:** TurtleBot3 Burger 기반 4WD 모바일 매니퓰레이터 구동 펌웨어 개발
+- **개발 언어:** C/C++ (Arduino)
+- **주요 기술:** OpenCR, DYNAMIXEL SDK, DynamixelWorkbench, ROS 통신, Differential Drive, Odometry
+- **주요 하드웨어:** TurtleBot3 Burger 커스텀 4WD 베이스, OpenCR, DYNAMIXEL 모터 4개, OpenMANIPULATOR-X
+- **적용 환경:** ROS 기반 UROP 연구용 모바일 매니퓰레이터
 
-## TurtleBot3 Burger
+## 2. Key Features
 
-TurtleBot3 Burger는 작고 다루기 쉬운 플랫폼이지만, 모바일 매니퓰레이터 용도로 쓰기에는 한계가 있다.
+- **4WD Motor Control**
+  - 기존 좌우 구동축에 전륜 모터 2개를 추가한 4륜 차동 구동
+  - 선속도와 각속도를 좌우 구동 모터의 속도 명령으로 변환
+  - DYNAMIXEL GroupSyncWrite 기반 전·후륜 속도 명령 동기 전송
+  - 4개 모터의 개별 엔코더 및 토크 상태 제어
+- **Odometry & Feedback**
+  - GroupSyncRead 기반 4개 바퀴의 엔코더 위치 읽기
+  - 좌우 바퀴별 전·후륜 회전량 평균을 활용한 이동 거리 및 오도메트리 계산
+  - 바퀴별 위치·속도 및 매니퓰레이터 관절 상태 발행
+- **Mobile Manipulator Integration**
+  - OpenMANIPULATOR의 관절 및 그리퍼 제어
+  - 구동부와 매니퓰레이터를 단일 OpenCR 펌웨어에서 제어
+  - ROS 속도 명령, 관절 명령, 오도메트리 및 JointState 인터페이스
 
-- 기본 구조가 2륜 차동 구동이다.
-- 매니퓰레이터 장착 시 무게 중심이 불안정해진다.
-- 하중이 증가하면 주행 안정성이 떨어진다.
-- 직진성과 회전 안정성이 외란에 민감하다.
-- 적재 공간과 구동력이 부족하다.
+## 3. Source Code
 
-## TurtleBot3 Waffle을 쓰기 어려운 경우
+- [`turtlebot3_with_open_manipulator_core.tar.bz2`](turtlebot3_with_open_manipulator_core.tar.bz2): 수정된 OpenCR 펌웨어 소스코드 압축 파일
 
-Waffle은 Burger보다 확장성이 좋지만, 항상 사용할 수 있는 것은 아니다.
+### Firmware Structure
 
-- Waffle 플랫폼이 없는 경우
-- 기존 Burger 하드웨어를 재활용해야 하는 경우
-- 예산 제약이 있는 경우
-- 소형 플랫폼 기반 4륜 구동 실험이 필요한 경우
+압축 파일 내부의 주요 소스코드는 다음과 같습니다.
 
-그래서 이 프로젝트는 **Burger를 4륜 구동 구조로 개조하고, 매니퓰레이터까지 함께 운용할 수 있는 펌웨어**를 만드는 데 집중한다.
+- `turtlebot3_with_open_manipulator_core.ino`: 메인 펌웨어, ROS 통신, 오도메트리 및 관절 상태 관리
+- `turtlebot3_motor_driver.cpp / .h`: 4륜 DYNAMIXEL 속도 제어, 엔코더 읽기 및 구동 모터 설정
+- `open_manipulator_driver.cpp / .h`: 매니퓰레이터 관절 및 그리퍼 제어
+- `turtlebot3_with_open_manipulator_core_config.h`: 바퀴 수, ROS 인터페이스 및 시스템 설정
+- `turtlebot3_with_open_manipulator.h`: 매니퓰레이터 관련 설정 및 헤더
 
----
-# 프로젝트 목표
+## 4. Development Notes
 
-- TurtleBot3 Burger 기반 4륜 구동 시스템 구현
-- 매니퓰레이터 장착 시 주행 안정성 확보
-- ROS 2 환경에서 모바일 베이스 제어
-- 기존 TurtleBot3 펌웨어 구조 유지
-- UROP 연구용 모바일 매니퓰레이터 플랫폼에 적용
-
----
-## 주요 수정 내용
-
-- 2륜 구동 구조를 4륜 구동 구조로 변경
-- 4개의 Dynamixel 모터를 구동 모터로 사용
-- 좌우 속도 명령을 앞/뒤 바퀴에 분배
-- ROS 2 TurtleBot3 제어 구조와 호환
-- 매니퓰레이터 장착을 고려해 모바일 베이스 구동부 확장
-
----
+- 압축 파일을 해제한 후 OpenCR 개발 환경 및 DYNAMIXEL 관련 라이브러리 설치 필요
+- 모터 ID, 바퀴 직경, 좌우 바퀴 간격 및 회전 방향은 실제 커스텀 플랫폼과 일치하도록 확인 필요
+- 저장소의 펌웨어는 `ros.h`, `ros::NodeHandle` 등 ROS 1 rosserial 기반 인터페이스를 사용하므로, ROS 2 환경에서는 별도 호환 계층 또는 펌웨어 포팅 및 통신 검증 필요
+- 실제 적재 상태의 주행 안정성 및 4륜 구동 성능은 실물 플랫폼에서 별도 검증 필요
+- 기존 ROBOTIS TurtleBot3 및 OpenMANIPULATOR 펌웨어를 기반으로 수정·확장한 코드임
